@@ -1,0 +1,7 @@
+﻿services:
+  jiraapi:
+    image: jiraapi
+    build:
+      context: .
+      dockerfile: JiraApi/Dockerfile
+
