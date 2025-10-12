@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using FluentValidation;
+using JiraApi.Features.Auth;
+using JiraApi.Features.Auth.Services;
 using JiraApi.shared.config;
+using JiraApi.Shared.Config;
 using JiraApi.Shared.Models;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -10,7 +13,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<AppDBContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
+
 builder.Services.AddOpenApi();
+
+builder.Services.AddScoped<IAuthService, AuthService>();
 
 builder.Services.AddAutoMapper(
     cfg => { },
@@ -18,6 +25,7 @@ builder.Services.AddAutoMapper(
 );
 
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+
 
 var app = builder.Build();
 
@@ -33,16 +41,9 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+app.MapAuthEndpoints();
+
 app.MapGet("/api/health-check", () => Results.Ok());
-
-app.MapGet("/api/members", async (AppDBContext db) =>
-{
-    var members = await db.Members
-        .Include(m => m.Recommender)
-        .ToListAsync();
-
-    return Results.Ok(members);
-});
 
 
 app.Run();
