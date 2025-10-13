@@ -22,7 +22,10 @@ public class RequestValidationFilter<TRequest>(
         if (!validationResult.IsValid)
         {
             logger.LogWarning("{Request}: Validation failed.", requestName);
-            return TypedResults.ValidationProblem(validationResult.ToDictionary());
+            return TypedResults.Json(
+                ApiResponse<object>.ValidationErrorResponse(validationResult),
+                statusCode: StatusCodes.Status400BadRequest
+            );
         }
 
         logger.LogInformation("{Request}: Validation succeeded.", requestName);

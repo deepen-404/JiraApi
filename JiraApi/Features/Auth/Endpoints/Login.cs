@@ -18,7 +18,7 @@ public class Login : IEndpoint
             .WithRequestValidation<Request>();
     }
 
-    private static async Task<Results<Ok<Response>, UnauthorizedHttpResult>> Handle(
+    private static async Task<Results<Ok<ApiResponse<Response>>, UnauthorizedHttpResult>> Handle(
         Request request,
         AppDBContext database,
         IOptions<Jwt.JwtSettings> jwtSettings,
@@ -39,13 +39,12 @@ public class Login : IEndpoint
             $"{user.FirstName} {user.LastName}",
             jwtSettings.Value);
 
-        var response = new Response(token, "Login successful");
-        return TypedResults.Ok(response);
+        return TypedResults.Ok(ApiResponse<Response>.SuccessResponse(new Response(token), "Login successful"));
     }
 
     public record Request(string Email, string Password);
 
-    public record Response(string Token, string Message);
+    public record Response(string Token);
 
     public class RequestValidator : AbstractValidator<Request>
     {
