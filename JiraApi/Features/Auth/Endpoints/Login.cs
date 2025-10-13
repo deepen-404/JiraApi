@@ -1,0 +1,58 @@
+using FluentValidation;
+using JiraApi.Shared.Api;
+using JiraApi.Shared.Api.Extensions;
+using JiraApi.Shared.Api.Services;
+using JiraApi.Shared.Models;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace JiraApi.Features.Auth.Endpoints;
+
+public class Login : IEndpoint
+{
+    public static void Map(IEndpointRouteBuilder app)
+    {
+        app
+            .MapPost("/login", Handle)
+            .WithRequestValidation<Request>();
+    }
+
+    private static async Task<Results<Ok<Response>, UnauthorizedHttpResult>> Handle(
+        Request request,
+        AppDBContext database,
+        IOptions<Jwt.JwtSettings> jwtSettings,
+        CancellationToken cancellationToken)
+    {
+        var user = await database.Users.FirstOrDefaultAsync(
+            u => u.Email == request.Email,
+            cancellationToken);
+
+        if (user == null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
+            return TypedResults.Unauthorized();
+
+
+        var settings = jwtSettings.Value;
+
+        var token = Jwt.GenerateToken(user.Id,
+            user.Email,
+            $"{user.FirstName} {user.LastName}",
+            jwtSettings.Value);
+
+        var response = new Response(token, "Login successful");
+        return TypedResults.Ok(response);
+    }
+
+    public record Request(string Email, string Password);
+
+    public record Response(string Token, string Message);
+
+    public class RequestValidator : AbstractValidator<Request>
+    {
+        public RequestValidator()
+        {
+            RuleFor(x => x.Email).NotEmpty().EmailAddress();
+            RuleFor(x => x.Password).NotEmpty();
+        }
+    }
+}

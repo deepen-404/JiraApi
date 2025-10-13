@@ -1,9 +1,8 @@
 using System.Diagnostics;
 using FluentValidation;
-using JiraApi.Features.Auth;
-using JiraApi.Features.Auth.Services;
+using JiraApi.Shared;
+using JiraApi.Shared.Api.Services;
 using JiraApi.shared.config;
-using JiraApi.Shared.Config;
 using JiraApi.Shared.Models;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -13,11 +12,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<AppDBContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
+builder.Services.Configure<Jwt.JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
 
 builder.Services.AddOpenApi();
-
-builder.Services.AddScoped<IAuthService, AuthService>();
 
 builder.Services.AddAutoMapper(
     cfg => { },
@@ -41,7 +38,8 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.MapAuthEndpoints();
+
+app.MapEndpoints();
 
 app.MapGet("/api/health-check", () => Results.Ok());
 
