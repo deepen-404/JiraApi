@@ -22,7 +22,9 @@ public class Login : IEndpoint
         Request request,
         AppDBContext database,
         IOptions<Jwt.JwtSettings> jwtSettings,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        HttpContext httpContext
+    )
     {
         var user = await database.Users.FirstOrDefaultAsync(
             u => u.Email == request.Email,
@@ -38,6 +40,17 @@ public class Login : IEndpoint
             user.Email,
             $"{user.FirstName} {user.LastName}",
             jwtSettings.Value);
+
+        var cookieOptions = new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = false,
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTimeOffset.UtcNow.AddMinutes(jwtSettings.Value.ExpirationInMinutes),
+            Path = "/"
+        };
+
+        httpContext.Response.Cookies.Append("jwt_token", $"Bearer {token}", cookieOptions);
 
         return TypedResults.Ok(ApiResponse<Response>.SuccessResponse(new Response(token), "Login successful"));
     }

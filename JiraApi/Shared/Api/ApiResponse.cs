@@ -16,6 +16,11 @@ public class ApiResponse<T>
         return new ApiResponse<T> { Result = result, Message = message, Success = true };
     }
 
+    public static ApiResponse<T> ErrorResponse(T? result, string message = "Error")
+    {
+        return new ApiResponse<T> { Result = result, Message = message, Success = false };
+    }
+
 
     public static ApiResponse<T> ValidationErrorResponse(ValidationResult validationResult)
     {
